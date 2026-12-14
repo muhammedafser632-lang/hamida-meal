@@ -337,19 +337,22 @@ function set(){
   const lb=D.kv.lastBackup;
   return `<div class="card"><h3>💾 ব্যাকআপ</h3><div class="mu">শেষ ব্যাকআপ: ${lb?fd(lb):'এখনো নেওয়া হয়নি'}<br>সপ্তাহে অন্তত একবার ব্যাকআপ নিয়ে ফাইলটি WhatsApp, Google Drive বা কম্পিউটারে রাখুন।</div>
   <button class="btn" onclick="backup(true)">ব্যাকআপ নিন ও শেয়ার করুন</button><button class="btn s" onclick="backup(false)">শুধু ফাইল ডাউনলোড (JSON)</button>
-  <label>ব্যাকআপ থেকে ফিরিয়ে আনুন (Restore)</label><input type="file" accept=".json,application/json" onchange="restore(this)"></div>
+  <label>ব্যাকআপ থেকে ফিরিয়ে আনুন (Restore)</label><input type="file" accept=".json,.txt,application/json,text/plain" onchange="restore(this)"></div>
   <div class="card"><h3>🔒 PIN নিরাপত্তা</h3><div class="mu">${D.kv.pin?'PIN চালু আছে।':'PIN দিলে অ্যাপ খুলতে পিন লাগবে।'}</div>
   <button class="btn s" onclick="pinForm()">${D.kv.pin?'PIN বদলান / বন্ধ করুন':'PIN চালু করুন'}</button></div>
   <div class="card"><h3>ℹ️ তথ্য</h3><div class="mu">এন্ট্রি: ${bnd(D.exp.length)} টি · কর্মচারী: ${bnd(act().length)} জন<br>সব তথ্য শুধু এই ফোনেই থাকে, ইন্টারনেট লাগে না। Chrome-এর “Clear data” করলে তথ্য মুছে যাবে, তাই ব্যাকআপ রাখুন।</div></div>`;
 }
 async function backup(share){
   const data={app:'hamida-meal',v:2,at:new Date().toISOString(),staff:D.staff,meals:Object.values(D.meals),exp:D.exp,pay:D.pay,fx:D.fx,sal:D.sal};
-  const name='hamida-backup-'+today()+'.json',file=new File([JSON.stringify(data)],name,{type:'application/json'});
+  const json=JSON.stringify(data),name='hamida-backup-'+today()+'.json';let shared=false,fell=false;
   try{
-    if(share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'হামিদা লেদার ব্যাকআপ'});
-    else saveBlob(file,name);
-    await setKV('lastBackup',today());toast('ব্যাকআপ নেওয়া হয়েছে ✔');render();
-  }catch(e){if(e.name!=='AbortError')toast('ব্যাকআপ নেওয়া যায়নি')}
+    if(share&&navigator.share&&navigator.canShare){
+      const tf=new File([json],'hamida-backup-'+today()+'.txt',{type:'text/plain'});
+      if(navigator.canShare({files:[tf]})){try{await navigator.share({files:[tf],title:'হামিদা লেদার ব্যাকআপ'});shared=true}catch(e){if(e&&e.name==='AbortError')return;fell=true}}else fell=true;
+    }
+    if(!shared)saveBlob(new File([json],name,{type:'application/json'}),name);
+    await setKV('lastBackup',today());toast(fell?'শেয়ার হয়নি, ফাইল ডাউনলোড হয়েছে ✔':'ব্যাকআপ নেওয়া হয়েছে ✔');render();
+  }catch(e){toast('ব্যাকআপ নেওয়া যায়নি')}
 }
 function restore(inp){
   const f=inp.files[0];if(!f)return;const r=new FileReader();
